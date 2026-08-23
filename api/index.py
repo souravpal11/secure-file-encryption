@@ -23,7 +23,20 @@ async def process_file(
 ):
     try:
 
+        # =========================
+        # ENCRYPT FILE
+        # =========================
         if action == "encrypt":
+
+            # Prevent encrypting an already encrypted file
+            if file.filename.endswith(".encrypted"):
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "This file is already encrypted. "
+                        "Please decrypt it before encrypting again."
+                    )
+                )
 
             file_data = await file.read()
 
@@ -44,7 +57,9 @@ async def process_file(
                 }
             )
 
-
+        # =========================
+        # DECRYPT FILE
+        # =========================
         elif action == "decrypt":
 
             encrypted_data = await file.read()
@@ -63,28 +78,25 @@ async def process_file(
                 }
             )
 
-
+        # =========================
+        # INVALID ACTION
+        # =========================
         else:
             raise HTTPException(
                 status_code=400,
                 detail="Invalid action."
             )
 
-
     except ValueError as e:
-
         raise HTTPException(
             status_code=400,
             detail=str(e)
         )
 
-
     except HTTPException:
         raise
 
-
     except Exception as e:
-
         raise HTTPException(
             status_code=500,
             detail=str(e)
