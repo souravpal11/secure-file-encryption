@@ -5,9 +5,7 @@ from io import BytesIO
 from api.encryption import encrypt_file_data, decrypt_file_data
 
 
-app = FastAPI(
-    title="Secure File Encryption API"
-)
+app = FastAPI()
 
 
 @app.get("/api")
@@ -38,14 +36,12 @@ async def encrypt_file(
             password
         )
 
-        filename = f"{file.filename}.encrypted"
-
         return StreamingResponse(
             BytesIO(encrypted_data),
             media_type="application/octet-stream",
             headers={
                 "Content-Disposition":
-                f'attachment; filename="{filename}"'
+                f'attachment; filename="{file.filename}.encrypted"'
             }
         )
 
@@ -84,8 +80,8 @@ async def decrypt_file(
             detail=str(e)
         )
 
-    except Exception:
+    except Exception as e:
         raise HTTPException(
             status_code=500,
-            detail="Something went wrong during decryption."
+            detail=str(e)
         )
