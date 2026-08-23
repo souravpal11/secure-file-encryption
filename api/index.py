@@ -3,8 +3,6 @@ from fastapi.responses import StreamingResponse
 from io import BytesIO
 
 from api.encryption import encrypt_file_data, decrypt_file_data
-
-
 app = FastAPI(
     title="Secure File Encryption API",
     description="Encrypt and decrypt files securely using AES-256-GCM",
