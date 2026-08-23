@@ -23,6 +23,15 @@ function App() {
       return;
     }
 
+    const MAX_FILE_SIZE = 4 * 1024 * 1024;
+
+    if (selectedFile.size > MAX_FILE_SIZE) {
+      setMessage(
+        "File is too large. Please select a file smaller than 4 MB."
+      );
+      return;
+    }
+
     if (!password) {
       setMessage("Please enter a password.");
       return;
@@ -34,16 +43,10 @@ function App() {
     try {
       const formData = new FormData();
 
-      // Send file
       formData.append("file", selectedFile);
-
-      // Send password
       formData.append("password", password);
-
-      // Tell backend what operation to perform
       formData.append("action", action);
 
-      // Use the single /api endpoint
       const response = await axios.post("/api", formData, {
         responseType: "blob",
       });
@@ -59,7 +62,10 @@ function App() {
       if (action === "encrypt") {
         link.download = `${selectedFile.name}.encrypted`;
       } else {
-        link.download = selectedFile.name.replace(".encrypted", "");
+        link.download = selectedFile.name.replace(
+          ".encrypted",
+          ""
+        );
       }
 
       document.body.appendChild(link);
@@ -79,24 +85,33 @@ function App() {
     } catch (error) {
       console.error("API Error:", error);
 
-      // Since responseType is blob, backend errors may arrive as Blob
-      if (error.response?.data instanceof Blob) {
+      if (error.response?.status === 413) {
+        setMessage(
+          "Error: File is too large. Maximum supported file size is 4 MB."
+        );
+
+      } else if (error.response?.data instanceof Blob) {
         try {
           const errorText = await error.response.data.text();
           const errorData = JSON.parse(errorText);
 
           setMessage(
-            `Error: ${errorData.detail || "Something went wrong."}`
+            `Error: ${
+              errorData.detail || "Something went wrong."
+            }`
           );
+
         } catch {
           setMessage("Something went wrong.");
         }
+
       } else {
         setMessage("Unable to connect to the server.");
       }
-    }
 
-    setLoading(false);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
