@@ -34,16 +34,19 @@ function App() {
     try {
       const formData = new FormData();
 
+      // Send file
       formData.append("file", selectedFile);
+
+      // Send password
       formData.append("password", password);
 
-      const response = await axios.post(
-  `/api/${action}`,
-  formData,
-  {
-    responseType: "blob",
-  }
-);
+      // Tell backend what operation to perform
+      formData.append("action", action);
+
+      // Use the single /api endpoint
+      const response = await axios.post("/api", formData, {
+        responseType: "blob",
+      });
 
       const url = window.URL.createObjectURL(
         new Blob([response.data])
@@ -56,10 +59,7 @@ function App() {
       if (action === "encrypt") {
         link.download = `${selectedFile.name}.encrypted`;
       } else {
-        link.download = selectedFile.name.replace(
-          ".encrypted",
-          ""
-        );
+        link.download = selectedFile.name.replace(".encrypted", "");
       }
 
       document.body.appendChild(link);
@@ -71,16 +71,26 @@ function App() {
       window.URL.revokeObjectURL(url);
 
       setMessage(
-        `File ${action === "encrypt" ? "encrypted" : "decrypted"} successfully!`
+        `File ${
+          action === "encrypt" ? "encrypted" : "decrypted"
+        } successfully!`
       );
+
     } catch (error) {
-      if (error.response?.data) {
-        setMessage(
-          `Error: ${
-            error.response.data?.detail ||
-            "Something went wrong."
-          }`
-        );
+      console.error("API Error:", error);
+
+      // Since responseType is blob, backend errors may arrive as Blob
+      if (error.response?.data instanceof Blob) {
+        try {
+          const errorText = await error.response.data.text();
+          const errorData = JSON.parse(errorText);
+
+          setMessage(
+            `Error: ${errorData.detail || "Something went wrong."}`
+          );
+        } catch {
+          setMessage("Something went wrong.");
+        }
       } else {
         setMessage("Unable to connect to the server.");
       }
@@ -100,10 +110,8 @@ function App() {
 
         <div className="card">
           <label className="file-label">
-            {selectedFile
-              ? selectedFile.name
-              : "Choose a file"}
-            
+            {selectedFile ? selectedFile.name : "Choose a file"}
+
             <input
               type="file"
               onChange={handleFileChange}
@@ -141,9 +149,7 @@ function App() {
           </div>
 
           {message && (
-            <p className="message">
-              {message}
-            </p>
+            <p className="message">{message}</p>
           )}
         </div>
       </div>

@@ -15,72 +15,76 @@ def home():
     }
 
 
-@app.get("/api/health")
-def health():
-    return {
-        "status": "healthy"
-    }
-
-
-@app.post("/api/encrypt")
-async def encrypt_file(
+@app.post("/api")
+async def process_file(
+    action: str = Form(...),
     file: UploadFile = File(...),
     password: str = Form(...)
 ):
     try:
-        file_data = await file.read()
 
-        encrypted_data = encrypt_file_data(
-            file_data,
-            file.filename,
-            password
-        )
+        if action == "encrypt":
 
-        return StreamingResponse(
-            BytesIO(encrypted_data),
-            media_type="application/octet-stream",
-            headers={
-                "Content-Disposition":
-                f'attachment; filename="{file.filename}.encrypted"'
-            }
-        )
+            file_data = await file.read()
 
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
+            encrypted_data = encrypt_file_data(
+                file_data,
+                file.filename,
+                password
+            )
+
+            filename = f"{file.filename}.encrypted"
+
+            return StreamingResponse(
+                BytesIO(encrypted_data),
+                media_type="application/octet-stream",
+                headers={
+                    "Content-Disposition":
+                    f'attachment; filename="{filename}"'
+                }
+            )
 
 
-@app.post("/api/decrypt")
-async def decrypt_file(
-    file: UploadFile = File(...),
-    password: str = Form(...)
-):
-    try:
-        encrypted_data = await file.read()
+        elif action == "decrypt":
 
-        decrypted_data, original_filename = decrypt_file_data(
-            encrypted_data,
-            password
-        )
+            encrypted_data = await file.read()
 
-        return StreamingResponse(
-            BytesIO(decrypted_data),
-            media_type="application/octet-stream",
-            headers={
-                "Content-Disposition":
-                f'attachment; filename="{original_filename}"'
-            }
-        )
+            decrypted_data, original_filename = decrypt_file_data(
+                encrypted_data,
+                password
+            )
+
+            return StreamingResponse(
+                BytesIO(decrypted_data),
+                media_type="application/octet-stream",
+                headers={
+                    "Content-Disposition":
+                    f'attachment; filename="{original_filename}"'
+                }
+            )
+
+
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid action."
+            )
+
 
     except ValueError as e:
+
         raise HTTPException(
             status_code=400,
             detail=str(e)
         )
 
+
+    except HTTPException:
+        raise
+
+
     except Exception as e:
+
         raise HTTPException(
             status_code=500,
             detail=str(e)
