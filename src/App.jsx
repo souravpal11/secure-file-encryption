@@ -26,9 +26,7 @@ function App() {
     const MAX_FILE_SIZE = 4 * 1024 * 1024;
 
     if (selectedFile.size > MAX_FILE_SIZE) {
-      setMessage(
-        "File is too large. Please select a file smaller than 4 MB."
-      );
+      setMessage("File is too large. Please select a file smaller than 4 MB.");
       return;
     }
 
@@ -51,22 +49,35 @@ function App() {
         responseType: "blob",
       });
 
-      const url = window.URL.createObjectURL(
-        new Blob([response.data])
-      );
+      const url = window.URL.createObjectURL(new Blob([response.data]));
 
       const link = document.createElement("a");
 
       link.href = url;
 
-      if (action === "encrypt") {
-        link.download = `${selectedFile.name}.encrypted`;
-      } else {
-        link.download = selectedFile.name.replace(
-          ".encrypted",
-          ""
-        );
+      // Get original filename from backend
+      const contentDisposition = response.headers["content-disposition"];
+
+      let filename;
+
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename="?([^"]+)"?/);
+
+        if (match && match[1]) {
+          filename = match[1];
+        }
       }
+
+      // Fallback filename
+      if (!filename) {
+        if (action === "encrypt") {
+          filename = `${selectedFile.name}.encrypted`;
+        } else {
+          filename = "decrypted_file";
+        }
+      }
+
+      link.download = filename;
 
       document.body.appendChild(link);
 
@@ -79,36 +90,27 @@ function App() {
       setMessage(
         `File ${
           action === "encrypt" ? "encrypted" : "decrypted"
-        } successfully!`
+        } successfully!`,
       );
-
     } catch (error) {
       console.error("API Error:", error);
 
       if (error.response?.status === 413) {
         setMessage(
-          "Error: File is too large. Maximum supported file size is 4 MB."
+          "Error: File is too large. Maximum supported file size is 4 MB.",
         );
-
       } else if (error.response?.data instanceof Blob) {
         try {
           const errorText = await error.response.data.text();
           const errorData = JSON.parse(errorText);
 
-          setMessage(
-            `Error: ${
-              errorData.detail || "Something went wrong."
-            }`
-          );
-
+          setMessage(`Error: ${errorData.detail || "Something went wrong."}`);
         } catch {
           setMessage("Something went wrong.");
         }
-
       } else {
         setMessage("Unable to connect to the server.");
       }
-
     } finally {
       setLoading(false);
     }
@@ -127,16 +129,11 @@ function App() {
           <label className="file-label">
             {selectedFile ? selectedFile.name : "Choose a file"}
 
-            <input
-              type="file"
-              onChange={handleFileChange}
-            />
+            <input type="file" onChange={handleFileChange} />
           </label>
 
           {selectedFile && (
-            <p className="file-info">
-              Selected: {selectedFile.name}
-            </p>
+            <p className="file-info">Selected: {selectedFile.name}</p>
           )}
 
           <input
@@ -147,10 +144,7 @@ function App() {
           />
 
           <div className="buttons">
-            <button
-              onClick={() => handleProcess("encrypt")}
-              disabled={loading}
-            >
+            <button onClick={() => handleProcess("encrypt")} disabled={loading}>
               {loading ? "Processing..." : "Encrypt File"}
             </button>
 
@@ -163,9 +157,7 @@ function App() {
             </button>
           </div>
 
-          {message && (
-            <p className="message">{message}</p>
-          )}
+          {message && <p className="message">{message}</p>}
         </div>
       </div>
     </div>
